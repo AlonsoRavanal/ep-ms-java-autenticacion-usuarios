@@ -71,6 +71,13 @@ public class UsuarioServiceImpl implements UsuarioService {
             );
         }
 
+        if (usuarioRepository.existsByEmailIgnoreCase(usuario.getEmail())) {
+            throw new ResponseStatusException(
+                HttpStatus.CONFLICT,
+                "Ya existe un usuario registrado con ese email"
+            );
+        }
+
         usuario.setComuna(comuna);
 
         usuario.setContrasena(
