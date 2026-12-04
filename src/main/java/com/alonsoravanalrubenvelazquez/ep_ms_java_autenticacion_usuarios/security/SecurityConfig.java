@@ -98,7 +98,6 @@ public class SecurityConfig {
             HttpSecurity http,
             JwtAuthenticationConverter jwtAuthenticationConverter)
             throws Exception {
-        System.out.println(">>> SECURITY FILTER CHAIN PERSONALIZADO CARGADO <<<");
         http
             .csrf(csrf -> csrf.disable())
 
