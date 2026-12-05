@@ -1,240 +1,401 @@
-# EventPass — Microservicio de Usuarios
+# EventPass — Microservicio de Autenticación y Usuarios
 
-Microservicio REST de **EventPass** destinado a gestionar **usuarios, comunas y regiones**, desarrollado con **Java 21**, **Spring Boot 4.1.1**, **Spring Data JPA** y una base de datos relacional **H2 persistente en archivo**.
+Microservicio REST de **EventPass** encargado de gestionar **usuarios, comunas y regiones**.
 
-Este repositorio forma parte del trabajo académico de la asignatura **Java: Diseño y Construcción de Soluciones Nativas en Nube (JVY0101)**.
+El servicio está desarrollado con **Java 21**, **Spring Boot**, **Spring Data JPA** y forma parte de una arquitectura distribuida basada en microservicios.
 
-> **Alcance de esta versión:** el proyecto implementa operaciones CRUD para usuarios, comunas y regiones, y almacena hashes de las contraseñas mediante BCrypt antes de guardarlas. Aunque el `pom.xml` incluye una dependencia de OAuth2 Resource Server, **el código entregado no incluye endpoints de login/registro mediante JWT ni un flujo completo de autenticación JWT**. No se debe interpretar la dependencia por sí sola como una autenticación JWT ya implementada.
+Este repositorio corresponde al proyecto académico de la asignatura **Java: Diseño y Construcción de Soluciones Nativas en Nube (JVY0101)**.
+
+---
 
 ## 1. Funcionalidades
 
-- Crear, consultar, actualizar y eliminar **regiones**.
-- Crear, consultar, actualizar y eliminar **comunas**, asociadas a regiones existentes.
-- Crear, consultar, actualizar y eliminar **usuarios**, asociados a comunas existentes.
-- Registrar usuarios con roles `COMPRADOR` o `STAFF_DE_PUERTA`.
-- Generar hashes de contraseñas de usuarios con `BCryptPasswordEncoder` al crearlos o modificar una contraseña.
-- Asignar automáticamente la fecha de creación de un usuario mediante `@PrePersist`.
-- Persistir los datos en una base de datos local H2.
-- Exponer endpoints HTTP para pruebas manuales con Postman.
+El microservicio permite:
 
-## 2. Tecnologías
+- Crear, consultar, actualizar y eliminar regiones.
+- Crear, consultar, actualizar y eliminar comunas.
+- Asociar comunas a regiones existentes.
+- Crear, consultar, actualizar y eliminar usuarios.
+- Asociar usuarios a comunas existentes.
+- Registrar usuarios con roles como:
+  - `COMPRADOR`
+  - `STAFF_DE_PUERTA`
+- Almacenar contraseñas utilizando BCrypt.
+- Asignar automáticamente la fecha de creación de los usuarios.
+- Persistir información mediante una base de datos MySQL en el entorno Docker.
+- Exponer endpoints REST para integración con otros componentes de EventPass.
 
-| Componente | Uso |
+---
+
+## 2. Tecnologías utilizadas
+
+| Tecnología | Uso |
 |---|---|
-| Java 21 | Lenguaje y versión objetivo del proyecto |
-| Spring Boot 4.1.1 | Framework principal |
-| Spring Web MVC | Exposición de endpoints REST |
-| Spring Data JPA / Hibernate | Acceso a datos y mapeo de entidades |
-| H2 Database | Base de datos relacional en archivo |
-| Spring Security Crypto | Hash seguro de contraseñas mediante BCrypt |
-| Spring Security OAuth2 Resource Server | Dependencia declarada; integración JWT no completada en el código adjunto |
-| Maven / Maven Wrapper | Gestión de dependencias, pruebas y empaquetado |
-| JUnit / Spring Boot Test | Prueba básica de carga de contexto |
+| Java 21 | Lenguaje principal |
+| Spring Boot | Framework de desarrollo |
+| Spring Web MVC | Implementación de API REST |
+| Spring Data JPA | Persistencia y acceso a datos |
+| Hibernate | ORM |
+| MySQL | Base de datos del entorno Docker |
+| BCrypt | Hash de contraseñas |
+| Maven | Gestión de dependencias y compilación |
+| Docker | Contenerización del microservicio |
+| Docker Compose | Orquestación local |
+| JUnit / Spring Boot Test | Pruebas automatizadas |
 
-Las dependencias están declaradas en el archivo `pom.xml`.
+---
 
-## 3. Arquitectura y organización del código
+## 3. Arquitectura del microservicio
 
-Se utiliza una organización por capas:
+El proyecto utiliza una arquitectura organizada por capas.
 
 ```text
 src/
 ├── main/
-│   ├── java/com/alonsoravanalrubenvelazquez/ep_ms_java_autenticacion_usuarios/
-│   │   ├── controllers/
-│   │   │   ├── RegionRestController.java
-│   │   │   ├── ComunaRestController.java
-│   │   │   └── UsuarioRestController.java
-│   │   ├── services/
-│   │   │   ├── RegionService.java
-│   │   │   ├── RegionServiceImpl.java
-│   │   │   ├── ComunaService.java
-│   │   │   ├── ComunaServiceImpl.java
-│   │   │   ├── UsuarioService.java
-│   │   │   └── UsuarioServiceImpl.java
-│   │   ├── repositories/
-│   │   │   ├── RegionRepository.java
-│   │   │   ├── ComunaRepository.java
-│   │   │   └── UsuarioRepository.java
-│   │   ├── entities/
-│   │   │   ├── Region.java
-│   │   │   ├── Comuna.java
-│   │   │   └── Usuario.java
-│   │   ├── security/
-│   │   │   └── SecurityConfig.java
-│   │   └── EpMsJavaAutenticacionUsuariosApplication.java
+│   ├── java/
+│   │   └── com/alonsoravanalrubenvelazquez/
+│   │       └── ep_ms_java_autenticacion_usuarios/
+│   │
+│   │           ├── controllers/
+│   │           │   ├── RegionRestController.java
+│   │           │   ├── ComunaRestController.java
+│   │           │   └── UsuarioRestController.java
+│   │           │
+│   │           ├── services/
+│   │           │   ├── RegionService.java
+│   │           │   ├── RegionServiceImpl.java
+│   │           │   ├── ComunaService.java
+│   │           │   ├── ComunaServiceImpl.java
+│   │           │   ├── UsuarioService.java
+│   │           │   └── UsuarioServiceImpl.java
+│   │           │
+│   │           ├── repositories/
+│   │           │   ├── RegionRepository.java
+│   │           │   ├── ComunaRepository.java
+│   │           │   └── UsuarioRepository.java
+│   │           │
+│   │           ├── entities/
+│   │           │   ├── Region.java
+│   │           │   ├── Comuna.java
+│   │           │   └── Usuario.java
+│   │           │
+│   │           ├── security/
+│   │           │   └── SecurityConfig.java
+│   │           │
+│   │           └── EpMsJavaAutenticacionUsuariosApplication.java
+│   │
 │   └── resources/
 │       └── application.properties
+│
 └── test/
-    └── java/com/alonsoravanalrubenvelazquez/ep_ms_java_autenticacion_usuarios/
-        └── EpMsJavaAutenticacionUsuariosApplicationTests.java
 ```
 
-**Responsabilidades de cada capa:**
+### Responsabilidad de las capas
 
-- **Controller:** recibe las solicitudes HTTP y devuelve respuestas REST.
-- **Service:** implementa las reglas de negocio, comprobaciones y transacciones.
-- **Repository:** utiliza `JpaRepository` para acceder a la base de datos.
-- **Entity:** define las entidades y sus relaciones JPA.
-- **Security:** proporciona un bean `PasswordEncoder` basado en BCrypt.
+- **Controller:** recibe las solicitudes HTTP y entrega las respuestas de la API.
+- **Service:** contiene las reglas de negocio.
+- **Repository:** permite acceder a los datos mediante Spring Data JPA.
+- **Entity:** representa las entidades persistidas en la base de datos.
+- **Security:** contiene la configuración relacionada con seguridad y codificación de contraseñas.
 
-### Modelo relacional
+---
 
-- **Región:** `id`, `nombre`. Una región contiene múltiples comunas (`@OneToMany`).
-- **Comuna:** `id`, `nombre`, `region`. Cada comuna pertenece a una región (`@ManyToOne`) y tiene múltiples usuarios (`@OneToMany`).
-- **Usuario:** `id`, `rut`, `pnombre`, `snombre`, `apellidos`, `email`, `contrasena`, `rol`, `activo`, `fechaCreacion`, `fechaNacimiento`, `direccion`, `comuna`.
+## 4. Modelo de datos
 
-Cada usuario puede estar asociado a una comuna mediante `@ManyToOne`; el campo `rol` es una enumeración almacenada como texto. La entidad declara `email` como único en la base de datos.
+### Región
 
-## 4. Requisitos previos
+Una región contiene múltiples comunas.
 
-- **JDK 21** instalado y disponible en `PATH` (y `JAVA_HOME` configurado, si corresponde).
-- **Git** para clonar el código.
-- Acceso a Internet para descargar dependencias de Maven en la primera ejecución.
-- **Postman** u otro cliente REST para realizar las pruebas.
+Campos principales:
 
-El repositorio incluye **Maven Wrapper** (`mvnw.cmd` para Windows y `mvnw` para Linux/macOS), por lo que no es obligatorio instalar Maven globalmente.
+```text
+id
+nombre
+```
 
-Comprueba la versión de Java:
+Relación:
 
-```cmd
+```text
+Region 1 ───── N Comuna
+```
+
+---
+
+### Comuna
+
+Cada comuna pertenece a una región y puede contener múltiples usuarios.
+
+Campos principales:
+
+```text
+id
+nombre
+region
+```
+
+Relaciones:
+
+```text
+Region 1 ───── N Comuna
+Comuna 1 ───── N Usuario
+```
+
+---
+
+### Usuario
+
+El usuario contiene información personal y de acceso al sistema.
+
+Campos principales:
+
+```text
+id
+rut
+pnombre
+snombre
+apellidos
+email
+contrasena
+rol
+activo
+fechaCreacion
+fechaNacimiento
+direccion
+comuna
+```
+
+El campo `email` debe ser único.
+
+Las contraseñas se almacenan utilizando un hash generado mediante **BCrypt**.
+
+---
+
+## 5. Requisitos
+
+Para ejecutar el proyecto se requiere:
+
+- JDK 21
+- Git
+- Docker Desktop
+- Docker Compose
+- Maven o Maven Wrapper
+- Postman u otro cliente REST
+
+Comprobar Java:
+
+```bash
 java -version
 ```
 
-## 5. Clonar e instalar el proyecto
+Comprobar Docker:
 
-Desde **Windows CMD**:
+```bash
+docker version
+```
 
-```cmd
+---
+
+## 6. Clonar el repositorio
+
+```bash
 git clone https://github.com/AlonsoRavanal/ep-ms-java-autenticacion-usuarios.git
+```
+
+Ingresar al proyecto:
+
+```bash
 cd ep-ms-java-autenticacion-usuarios
 ```
 
-Para descargar dependencias y comprobar la configuración Maven:
+---
 
-```cmd
-mvnw.cmd validate
-```
+## 7. Compilación
 
-Para compilar, ejecutar las pruebas y generar el archivo JAR:
+En Windows:
 
 ```cmd
 mvnw.cmd clean package
 ```
 
-> `BUILD SUCCESS` debe confirmarse durante la ejecución en el equipo del evaluador. El archivo JAR se genera en `target/` si el empaquetado se completa correctamente.
+En Linux o macOS:
 
-## 6. Configuración de la base de datos
-
-El archivo `src/main/resources/application.properties` contiene:
-
-```properties
-spring.application.name=ep-ms-java-autenticacion-usuarios
-server.port=8081
-
-spring.datasource.url=jdbc:h2:file:./data/bdusuarios
-spring.datasource.driver-class-name=org.h2.Driver
-spring.datasource.username=sa
-spring.datasource.password=
-
-spring.jpa.hibernate.ddl-auto=update
-spring.jpa.show-sql=true
-
-spring.h2.console.enabled=true
-spring.h2.console.path=/h2-console
+```bash
+./mvnw clean package
 ```
 
-**Configuración:**
+Si la compilación finaliza correctamente, Maven generará el archivo ejecutable dentro de:
 
-| Propiedad | Valor |
-|---|---|
-| Puerto HTTP | `8081` |
-| Base de datos | H2 en archivo |
-| URL JDBC | `jdbc:h2:file:./data/bdusuarios` |
-| Usuario H2 | `sa` |
-| Contraseña H2 | Vacía, según la configuración local adjunta |
-| Gestión del esquema | `spring.jpa.hibernate.ddl-auto=update` |
-| Ruta configurada de H2 Console | `/h2-console` |
-
-Antes de iniciar la aplicación, crea la carpeta donde se guardará la base de datos:
-
-```cmd
-if not exist data mkdir data
+```text
+target/
 ```
 
-La base de datos se crea o reutiliza en `data/bdusuarios.mv.db`, de acuerdo con la configuración H2 utilizada. **No es necesario distribuir el archivo `.mv.db` para ejecutar el servicio desde cero.**
+---
 
-> La consola web H2 está habilitada por propiedades, pero su acceso puede verse afectado por la configuración activa de Spring Security. No se ha incluido una configuración específica que garantice acceso a `/h2-console`.
+## 8. Ejecución local
 
-## 7. Ejecutar el microservicio
+El microservicio utiliza el puerto:
 
-Desde la raíz del proyecto, en **Windows CMD**:
-
-```cmd
-mvnw.cmd spring-boot:run
+```text
+8081
 ```
 
-Alternativamente, después de un empaquetado exitoso:
-
-```cmd
-java -jar target/ep-ms-java-autenticacion-usuarios-0.0.1-SNAPSHOT.jar
-```
-
-El puerto definido para este servicio es `8081`. La URL base de la API es:
+URL base:
 
 ```text
 http://localhost:8081
 ```
 
-Para Linux/macOS, utiliza `./mvnw spring-boot:run` (si el archivo tiene permiso de ejecución).
+### Ejecución mediante Maven
 
-**Nota de reproducibilidad y seguridad:** la presencia de la dependencia `spring-boot-starter-security-oauth2-resource-server` puede influir en la configuración de seguridad al arrancar y acceder a las rutas. En esta versión no aparece una configuración explícita de `SecurityFilterChain` ni de validación de JWT. Si el arranque o las peticiones reciben errores de seguridad, revisa primero la configuración de Spring Security; no des por hecho que los endpoints están públicos ni que ya existe un login funcional.
+En Windows:
 
-## 8. Endpoints REST
+```cmd
+mvnw.cmd spring-boot:run
+```
 
-Los controladores implementan los siguientes endpoints. Los códigos indicados corresponden al flujo programado de las respuestas; restricciones de seguridad u otros errores de persistencia podrían producir respuestas diferentes.
+En Linux/macOS:
+
+```bash
+./mvnw spring-boot:run
+```
+
+---
+
+## 9. Ejecución mediante Docker Compose
+
+EventPass dispone de un archivo `docker-compose.yml` general que permite levantar los distintos microservicios junto con sus respectivas bases de datos.
+
+Para este microservicio se utilizan principalmente:
+
+```text
+usuarios
+mysql-usuarios
+```
+
+El contenedor del microservicio expone:
+
+```text
+8081:8081
+```
+
+La base de datos MySQL se ejecuta en un contenedor independiente.
+
+Desde el repositorio de infraestructura de EventPass:
+
+```bash
+docker compose up -d
+```
+
+Comprobar el estado:
+
+```bash
+docker compose ps
+```
+
+Una ejecución correcta debería mostrar:
+
+```text
+eventpass-usuarios-1         Up
+eventpass-mysql-usuarios-1   Up (healthy)
+```
+
+Para detener el entorno:
+
+```bash
+docker compose down
+```
+
+---
+
+## 10. Base de datos MySQL
+
+Dentro del entorno Docker, el microservicio utiliza una instancia MySQL independiente.
+
+Servicio:
+
+```text
+mysql-usuarios
+```
+
+Esto permite mantener separada la persistencia de Usuarios respecto de las bases utilizadas por:
+
+- Eventos
+- Órdenes
+- Tickets
+
+La aplicación obtiene los datos de conexión mediante su configuración de Spring Boot y las variables definidas para el entorno Docker.
+
+No se deben almacenar credenciales reales directamente en el repositorio.
+
+---
+
+## 11. Endpoints REST
 
 ### Regiones
 
-| Método | Ruta | Operación |
+| Método | Endpoint | Descripción |
 |---|---|---|
 | `GET` | `/api/regiones` | Listar regiones |
-| `GET` | `/api/regiones/{id}` | Obtener región por ID |
-| `POST` | `/api/regiones` | Crear región |
-| `PUT` | `/api/regiones/{id}` | Actualizar región |
-| `DELETE` | `/api/regiones/{id}` | Eliminar región |
+| `GET` | `/api/regiones/{id}` | Obtener una región |
+| `POST` | `/api/regiones` | Crear una región |
+| `PUT` | `/api/regiones/{id}` | Actualizar una región |
+| `DELETE` | `/api/regiones/{id}` | Eliminar una región |
+
+---
 
 ### Comunas
 
-| Método | Ruta | Operación |
+| Método | Endpoint | Descripción |
 |---|---|---|
 | `GET` | `/api/comunas` | Listar comunas |
-| `GET` | `/api/comunas/{id}` | Obtener comuna por ID |
-| `POST` | `/api/comunas` | Crear comuna |
-| `PUT` | `/api/comunas/{id}` | Actualizar comuna |
-| `DELETE` | `/api/comunas/{id}` | Eliminar comuna |
+| `GET` | `/api/comunas/{id}` | Obtener una comuna |
+| `POST` | `/api/comunas` | Crear una comuna |
+| `PUT` | `/api/comunas/{id}` | Actualizar una comuna |
+| `DELETE` | `/api/comunas/{id}` | Eliminar una comuna |
+
+---
 
 ### Usuarios
 
-| Método | Ruta | Operación |
+| Método | Endpoint | Descripción |
 |---|---|---|
 | `GET` | `/api/usuarios` | Listar usuarios |
-| `GET` | `/api/usuarios/{id}` | Obtener usuario por ID |
+| `GET` | `/api/usuarios/{id}` | Obtener usuario |
 | `POST` | `/api/usuarios` | Crear usuario |
 | `PUT` | `/api/usuarios/{id}` | Actualizar usuario |
 | `DELETE` | `/api/usuarios/{id}` | Eliminar usuario |
 
-En los métodos implementados, los resultados habituales son `200 OK` para consultas y actualizaciones, `201 Created` para creaciones y `204 No Content` para eliminaciones correctas. Las búsquedas por ID inexistente en los `GET` devuelven `404 Not Found`; las operaciones sobre relaciones inexistentes también pueden responder `404`.
+---
 
-## 9. Pruebas manuales con Postman
+## 12. Pruebas con Postman
 
-En Postman, configura `Body → raw → JSON` y la cabecera `Content-Type: application/json` para las solicitudes `POST` y `PUT`.
+Para las operaciones `POST` y `PUT` utilizar:
 
-Los IDs utilizados a continuación son **ejemplos**: reemplázalos por los IDs que entregue tu base de datos. Sigue el orden región → comuna → usuario, para que existan las relaciones requeridas.
+```text
+Content-Type: application/json
+```
 
-### Prueba 1: registrar una región
+Se recomienda crear los registros en el siguiente orden:
 
-**POST** `http://localhost:8081/api/regiones`
+```text
+Región
+  ↓
+Comuna
+  ↓
+Usuario
+```
+
+Esto se debe a las relaciones existentes entre las entidades.
+
+---
+
+### Crear una región
+
+```http
+POST http://localhost:8081/api/regiones
+```
+
+Body:
 
 ```json
 {
@@ -242,13 +403,21 @@ Los IDs utilizados a continuación son **ejemplos**: reemplázalos por los IDs q
 }
 ```
 
-**Resultado esperado del controlador:** `201 Created` con la región creada y su ID.
+Resultado esperado:
 
-Verifica después con **GET** `http://localhost:8081/api/regiones`.
+```text
+201 Created
+```
 
-### Prueba 2: registrar una comuna
+---
 
-**POST** `http://localhost:8081/api/comunas`
+### Crear una comuna
+
+```http
+POST http://localhost:8081/api/comunas
+```
+
+Body:
 
 ```json
 {
@@ -259,15 +428,23 @@ Verifica después con **GET** `http://localhost:8081/api/regiones`.
 }
 ```
 
-Sustituye `1` por el ID real de la región. El servicio comprueba que la región indicada exista.
+El ID debe corresponder a una región existente.
 
-**Resultado esperado:** `201 Created`.
+Resultado esperado:
 
-Verifica después con **GET** `http://localhost:8081/api/comunas`.
+```text
+201 Created
+```
 
-### Prueba 3: registrar un usuario
+---
 
-**POST** `http://localhost:8081/api/usuarios`
+### Crear un usuario
+
+```http
+POST http://localhost:8081/api/usuarios
+```
+
+Body de ejemplo:
 
 ```json
 {
@@ -287,22 +464,45 @@ Verifica después con **GET** `http://localhost:8081/api/comunas`.
 }
 ```
 
-Sustituye `1` por el ID real de la comuna. El correo debe ser distinto de uno ya registrado, porque la columna `email` tiene una restricción de unicidad.
+Utilizar solamente datos ficticios durante las pruebas.
 
-**Resultado esperado del controlador:** `201 Created`. Antes de almacenar la entidad, el servicio transforma la contraseña con BCrypt, asigna `activo = true` cuando llega nulo y `@PrePersist` asigna la fecha de creación.
+---
 
-**Precaución:** usa solo información y contraseñas ficticias en las pruebas. En el código adjunto, `Usuario` incluye un getter de `contrasena` sin una anotación que la oculte del JSON; la respuesta podría incluir el **hash** de contraseña. Esto debe corregirse antes de exponer la API a usuarios reales.
+## 13. Consultas de prueba
 
-### Prueba 4: consultar usuarios
+### Listar regiones
 
-- **GET** `http://localhost:8081/api/usuarios`
-- **GET** `http://localhost:8081/api/usuarios/1`
+```http
+GET http://localhost:8081/api/regiones
+```
 
-Sustituye `1` por el ID existente del usuario. Para un ID inexistente, el controlador programa `404 Not Found`.
+### Listar comunas
 
-### Prueba 5: actualizar usuario
+```http
+GET http://localhost:8081/api/comunas
+```
 
-**PUT** `http://localhost:8081/api/usuarios/1`
+### Listar usuarios
+
+```http
+GET http://localhost:8081/api/usuarios
+```
+
+### Obtener usuario por ID
+
+```http
+GET http://localhost:8081/api/usuarios/1
+```
+
+---
+
+## 14. Actualizar un usuario
+
+```http
+PUT http://localhost:8081/api/usuarios/1
+```
+
+Ejemplo:
 
 ```json
 {
@@ -314,53 +514,129 @@ Sustituye `1` por el ID existente del usuario. Para un ID inexistente, el contro
   "rol": "COMPRADOR",
   "activo": true,
   "fechaNacimiento": "2000-05-15",
-  "direccion": "Nueva dirección de prueba",
+  "direccion": "Nueva dirección",
   "comuna": {
     "id": 1
   }
 }
 ```
 
-Este `PUT` funciona como actualización de los campos indicados en el servicio. **Si se omite `contrasena` o se entrega vacía, `UsuarioServiceImpl` conserva la contraseña anterior**; si se entrega una contraseña no vacía, genera su hash con BCrypt antes de actualizar.
+Si la implementación vigente conserva el comportamiento original del servicio, una contraseña omitida o vacía conserva el hash anterior y una nueva contraseña válida se vuelve a codificar con BCrypt.
 
-**Resultado esperado del controlador:** `200 OK` para un usuario existente con comuna válida.
+---
 
-### Prueba 6: eliminar un usuario de prueba
+## 15. Eliminar un usuario
 
-**DELETE** `http://localhost:8081/api/usuarios/1`
-
-Para un usuario existente, el controlador devuelve `204 No Content`. Después, consulta nuevamente ese ID y comprueba que el `GET` devuelva `404 Not Found`.
-
-### Pruebas de errores previstos
-
-| Caso | Resultado previsto por el servicio |
-|---|---|
-| Crear comuna sin `region.id` | `400 Bad Request` |
-| Crear comuna con una región inexistente | `404 Not Found` |
-| Crear usuario sin `comuna.id` | `400 Bad Request` |
-| Crear usuario con comuna inexistente | `404 Not Found` |
-| Crear usuario sin contraseña o con contraseña en blanco | `400 Bad Request` |
-| Buscar usuario por ID inexistente | `404 Not Found` |
-| Eliminar usuario por ID inexistente | `404 Not Found` |
-
-
-## 10. Compilación, pruebas y empaquetado con Maven
-
-Desde Windows CMD, en la carpeta raíz del repositorio:
-
-```cmd
-mvnw.cmd clean
-mvnw.cmd test
-mvnw.cmd package
+```http
+DELETE http://localhost:8081/api/usuarios/1
 ```
 
-Para realizar una compilación y empaquetado en una sola instrucción:
+Para un usuario existente, la operación devuelve:
+
+```text
+204 No Content
+```
+
+---
+
+## 16. Respuestas HTTP
+
+Entre las respuestas utilizadas por la API se encuentran:
+
+| Código | Significado |
+|---|---|
+| `200 OK` | Consulta o actualización correcta |
+| `201 Created` | Recurso creado |
+| `204 No Content` | Eliminación correcta |
+| `400 Bad Request` | Datos incompletos o inválidos |
+| `404 Not Found` | Recurso relacionado o ID inexistente |
+
+Ejemplos:
+
+- Comuna sin región: `400 Bad Request`.
+- Región inexistente al crear comuna: `404 Not Found`.
+- Usuario sin comuna: `400 Bad Request`.
+- Comuna inexistente al crear usuario: `404 Not Found`.
+- Usuario inexistente: `404 Not Found`.
+
+---
+
+## 17. Seguridad
+
+Las contraseñas de los usuarios se procesan utilizando:
+
+```text
+BCryptPasswordEncoder
+```
+
+Esto evita almacenar contraseñas en texto plano.
+
+Las credenciales, tokens y secretos utilizados en ambientes locales o cloud no deben incluirse directamente en el código fuente ni almacenarse en GitHub.
+
+> La configuración exacta de autenticación y autorización debe mantenerse sincronizada con la implementación vigente de `SecurityConfig`. Este README no asume la existencia de un flujo JWT completo sin verificar previamente dicha configuración.
+
+---
+
+## 18. Integración con EventPass
+
+El microservicio de Usuarios forma parte de la arquitectura general:
+
+```text
+EventPass
+│
+├── Autenticación y Usuarios :8081
+├── Eventos                  :8082
+├── Órdenes                  :8083
+└── Tickets                  :8084
+```
+
+Durante el desarrollo local, los servicios pueden levantarse conjuntamente mediante Docker Compose.
+
+Cada microservicio dispone de su propia persistencia para reducir el acoplamiento entre componentes.
+
+---
+
+## 19. Docker
+
+El repositorio incluye un `Dockerfile` para generar la imagen del microservicio.
+
+Construcción:
+
+```bash
+docker build -t eventpass-usuarios:1.0 .
+```
+
+El servicio puede utilizarse posteriormente desde el `docker-compose.yml` general de EventPass.
+
+Para comprobar la ejecución:
+
+```bash
+docker ps
+```
+
+El contenedor debería exponer:
+
+```text
+0.0.0.0:8081->8081/tcp
+```
+
+---
+
+## 20. Pruebas y empaquetado
+
+Ejecutar las pruebas:
+
+```cmd
+mvnw.cmd test
+```
+
+Compilar y empaquetar:
 
 ```cmd
 mvnw.cmd clean package
 ```
 
-Si se completa correctamente, comprueba el artefacto:
+Comprobar el JAR generado:
 
 ```cmd
 dir target\*.jar
@@ -368,4 +644,20 @@ dir target\*.jar
 
 ---
 
-**Proyecto:** EventPass · **Microservicio:** Usuarios · **Asignatura:** Java: Diseño y Construcción de Soluciones Nativas en Nube (JVY0101).
+## 21. Repositorios relacionados
+
+EventPass está dividido en distintos repositorios:
+
+- Microservicio de Autenticación y Usuarios.
+- Microservicio de Eventos.
+- Microservicio de Órdenes.
+- Microservicio de Tickets.
+- Repositorio de infraestructura, Docker Compose y función serverless.
+
+---
+
+## Proyecto académico
+
+**Proyecto:** EventPass  
+**Microservicio:** Autenticación y Usuarios  
+**Asignatura:** Java: Diseño y Construcción de Soluciones Nativas en Nube — JVY0101
